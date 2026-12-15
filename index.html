@@ -6,7 +6,7 @@
 <section class="panel"><h2>অর্ডার তথ্য</h2><label>প্যাকেজ</label><select id="variation"><option>আগে পণ্য নির্বাচন করুন</option></select><label>BIGO User ID</label><input id="player" placeholder="আপনার BIGO ID"><label>মোবাইল নম্বর</label><input id="phone" placeholder="01XXXXXXXXX"><button class="btn" onclick="checkId()">Player ID যাচাই</button><p id="nick" class="muted"></p><div class="line"><span>Customer Price</span><b class="price" id="price">৳ —</b></div><button class="btn" style="margin-top:14px" onclick="sendOrder()">অর্ডার রিকোয়েস্ট</button><p class="muted">পেমেন্ট গেটওয়ে ও verified payment callback যুক্ত না হওয়া পর্যন্ত গ্রাহকের অর্ডার স্বয়ংক্রিয়ভাবে supplier-এ পাঠানো হবে না।</p><p id="msg" class="muted"></p></section></div>
 
 </main><script>
-const API_BASE="https://YOUR-CLOUDFLARE-WORKER.workers.dev";
+const API_BASE="https://diamond.httpsgithubcomscms-ownerdiamond.workers.dev";
 let products=[],product=null,selected=null;
 const $=x=>document.getElementById(x),cash=n=>"৳ "+Number(n||0).toLocaleString("en-US");
 async function api(path,opts={}){const r=await fetch(API_BASE+path,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});const j=await r.json();if(!r.ok||!j.ok)throw Error(j.error?.message||j.error?.code||"API error");return j.data}
