@@ -9,7 +9,7 @@ function isAdmin(req,env){return !!env.ADMIN_PASSWORD&&req.headers.get("X-Admin-
 const adminOnly=(req,env,origin)=>isAdmin(req,env)?null:out({ok:false,error:{code:"ADMIN_AUTH_REQUIRED"}},401,origin);
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
-async function derive(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return hex(await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:210000,hash:"SHA-256"},key,256))}
+async function derive(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return hex(await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256))}
 async function digest(s){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))}
 function bearer(req){return (req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim()}
 async function customer(req,env){const token=bearer(req);if(!token)return null;const rows=await db(env)`SELECT u.id,u.email FROM customer_sessions s JOIN customer_users u ON u.id=s.user_id WHERE s.token_hash=${await digest(token)} AND s.expires_at>now() LIMIT 1`;return rows[0]||null}
