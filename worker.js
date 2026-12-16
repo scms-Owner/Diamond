@@ -39,7 +39,21 @@ export default {async fetch(req,env){
   if(p==="/api/admin/store-settings"&&req.method==="GET"){const a=adminOnly(req,env,origin);if(a)return a;return out({ok:true,data:await db(env)`SELECT setting_key,setting_value FROM store_settings ORDER BY setting_key`},200,origin)}
   if(p==="/api/admin/store-settings"&&req.method==="PATCH"){const a=adminOnly(req,env,origin);if(a)return a;const b=await req.json(),key=String(b.setting_key||""),value=String(b.setting_value??"");if(!["store_name","logo_url","primary_color","secondary_color","banner_url"].includes(key))return out({ok:false,error:{code:"INVALID_SETTING"}},400,origin);const rows=await db(env)`INSERT INTO store_settings(setting_key,setting_value) VALUES(${key},${value}) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=now() RETURNING setting_key,setting_value`;return out({ok:true,data:rows[0]},200,origin)}
   if(p==="/api/wallet"&&req.method==="GET"){const a=adminOnly(req,env,origin);if(a)return a;return out({ok:true,data:await vb(env,"/wallet?transactions=1&per_page=5")},200,origin)}
-  if(p==="/api/admin-product"&&req.method==="GET"){const a=adminOnly(req,env,origin);if(a)return a;const x=(await vb(env,"/products/"+u.searchParams.get("id"))).product,rate=Number(x.usdt_rate)||0,markup=Number(env.CUSTOMER_MARKUP_BDT||0),overrides=await db(env)`SELECT supplier_variation_id,customer_price_bdt FROM package_price_overrides WHERE supplier_product_id=${String(x.id)}`,map=new Map(overrides.map(v=>[String(v.supplier_variation_id),Number(v.customer_price_bdt)]));return out({ok:true,data:{product:{id:x.id,name:x.name,usdt_rate:rate},variations:(x.variations||[]).map(v=>{const cost=Number(v.reseller_price_usdt??v.reseller_price)||0,price=Number(v.price_usdt??v.price)||0,defaultPrice=Math.ceil(price*rate+markup),customerPrice=map.has(String(v.id))?map.get(String(v.id)):defaultPrice;return{id:v.id,label:v.label,reseller_cost_bdt:Math.ceil(cost*rate),customer_price_bdt:customerPrice,margin_bdt:Math.ceil(customerPrice-Math.ceil(cost*rate)),overridden:map.has(String(v.id))}})}}},200,origin)}
+  if(p==="/api/admin-product"&&req.method==="GET"){
+   const a=adminOnly(req,env,origin);if(a)return a;
+   const x=(await vb(env,"/products/"+u.searchParams.get("id"))).product;
+   const rate=Number(x.usdt_rate)||0,markup=Number(env.CUSTOMER_MARKUP_BDT||0);
+   const overrides=await db(env)`SELECT supplier_variation_id,customer_price_bdt FROM package_price_overrides WHERE supplier_product_id=${String(x.id)}`;
+   const map=new Map(overrides.map(v=>[String(v.supplier_variation_id),Number(v.customer_price_bdt)]));
+   const variations=(x.variations||[]).map(v=>{
+    const cost=Number(v.reseller_price_usdt??v.reseller_price)||0;
+    const price=Number(v.price_usdt??v.price)||0;
+    const defaultPrice=Math.ceil(price*rate+markup);
+    const customerPrice=map.has(String(v.id))?map.get(String(v.id)):defaultPrice;
+    return {id:v.id,label:v.label,reseller_cost_bdt:Math.ceil(cost*rate),customer_price_bdt:customerPrice,margin_bdt:Math.ceil(customerPrice-Math.ceil(cost*rate)),overridden:map.has(String(v.id))};
+   });
+   return out({ok:true,data:{product:{id:x.id,name:x.name,usdt_rate:rate},variations}},200,origin);
+  }
   if(p==="/api/place-order"&&req.method==="POST"){const a=adminOnly(req,env,origin);if(a)return a;const b=await req.json();return out({ok:true,data:await vb(env,"/orders","POST",{...b,client_ref:b.client_ref||"SCMS-"+crypto.randomUUID()})},200,origin)}
   return out({ok:false,error:{code:"NOT_FOUND"}},404,origin);
  }catch(e){return fail(e,origin)}
